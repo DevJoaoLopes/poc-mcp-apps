@@ -3,7 +3,7 @@ import { z } from "zod";
 import { formForTask } from "./form-specs.js";
 import type { CaseModel, SubmitAction, SubmitTaskResponse } from "./types.js";
 
-const TASKS: TaskId[] = ["classificacao", "fatos", "envolvidos", "revisao", "done"];
+const TASKS: TaskId[] = ["classificacao", "fatos", "envolvidos", "revisao", "encaminhamento", "done"];
 
 function emptyCase(caseId: string): CaseModel {
   return {
@@ -14,7 +14,8 @@ function emptyCase(caseId: string): CaseModel {
       classificacao: {},
       fatos: {},
       envolvidos: {},
-      revisao: {}
+      revisao: {},
+      encaminhamento: {}
     }
   };
 }
@@ -33,7 +34,8 @@ function toSnapshot(model: CaseModel): CaseSnapshot {
       classificacao: model.data.classificacao,
       fatos: model.data.fatos,
       envolvidos: model.data.envolvidos,
-      revisao: model.data.revisao
+      revisao: model.data.revisao,
+      encaminhamento: model.data.encaminhamento
     }
   };
 }
@@ -58,6 +60,16 @@ const schemas: Record<Exclude<TaskId, "done">, z.ZodObject<Record<string, z.ZodT
   revisao: z.object({
     confirmacao: z.literal(true, {
       errorMap: () => ({ message: "Voce precisa confirmar a revisao para finalizar" })
+    })
+  }),
+  encaminhamento: z.object({
+    destino: z.enum(["Promotoria Civel", "Promotoria Criminal", "GAECO", "Arquivamento"], {
+      message: "Destino inválido"
+    }),
+    prioridade: z.enum(["Baixa", "Media", "Alta"], { message: "Prioridade inválida" }),
+    observacaoEncaminhamento: z.string().optional(),
+    confirmarEncaminhamento: z.literal(true, {
+      errorMap: () => ({ message: "Confirme o encaminhamento para concluir" })
     })
   })
 };

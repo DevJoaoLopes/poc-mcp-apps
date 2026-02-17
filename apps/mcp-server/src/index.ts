@@ -82,14 +82,14 @@ function invokeTool(toolName: string, args: Record<string, unknown> | undefined)
 
     case "nf_submit_task_form": {
       const caseId = String(args?.caseId ?? "");
-      const taskId = String(args?.taskId ?? "") as "classificacao" | "fatos" | "envolvidos" | "revisao";
+      const taskId = String(args?.taskId ?? "") as "classificacao" | "fatos" | "envolvidos" | "revisao" | "encaminhamento";
       const payload = (args?.payload ?? {}) as Record<string, unknown>;
       const action = String(args?.action ?? "draft") as SubmitAction;
 
       if (!caseId) {
         throw new Error("caseId é obrigatório");
       }
-      if (!["classificacao", "fatos", "envolvidos", "revisao"].includes(taskId)) {
+      if (!["classificacao", "fatos", "envolvidos", "revisao", "encaminhamento"].includes(taskId)) {
         throw new Error("taskId inválido");
       }
       if (!["draft", "complete"].includes(action)) {

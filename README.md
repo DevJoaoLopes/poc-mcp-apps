@@ -56,8 +56,8 @@ Portas:
 1. Abra `http://localhost:3000/devhost`
 2. Clique em `Iniciar caso`
 3. Preencha `classificacao` e clique `Concluir etapa`
-4. Continue em `fatos`, `envolvidos`, `revisao`
-5. Em `revisao`, marque confirmação e conclua
+4. Continue em `fatos`, `envolvidos`, `revisao`, `encaminhamento`
+5. Em `encaminhamento`, confirme e conclua
 6. Verifique status final `done` no widget
 
 ## Detalhes do fluxo
@@ -67,7 +67,7 @@ Portas:
   - valida payload (required + tipo + options + regras condicionais)
   - salva em memória
   - `action=draft`: permanece na etapa
-  - `action=complete`: avança etapa (`classificacao -> fatos -> envolvidos -> revisao -> done`)
+  - `action=complete`: avança etapa (`classificacao -> fatos -> envolvidos -> revisao -> encaminhamento -> done`)
 
 ## Regras de formulário suportadas
 - `visibleIf`
