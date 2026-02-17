@@ -114,7 +114,7 @@ export function WidgetShell() {
   return (
     <main className="mx-auto min-h-screen max-w-3xl p-4 sm:p-6">
       <div className="mb-4 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">
-        <div>Componente MCP (resourceUri: ui://nf/forms)</div>
+        <div>Componente MCP (resourceUri: ui://nf/forms.html)</div>
         <div>caseId: {header.caseId}</div>
         <div>etapa: {header.task}</div>
         <div>situação: {header.status}</div>

@@ -80,9 +80,52 @@ export function formForTask(taskId: TaskId, model: CaseModel, errors?: Record<st
       { id: "confirmacao", type: "boolean", label: "Confirmo que revisei", required: true }
     ];
     return {
-      ...base("Revisão", "Confira o resumo e finalize"),
+      ...base("Revisão", "Confira o resumo antes do encaminhamento"),
       fields,
       layout: [{ section: "Confirmação final", fields: ["confirmacao"] }],
+      ...withValues(fields, values, errors)
+    };
+  }
+
+  if (taskId === "encaminhamento") {
+    const values = model.data.encaminhamento;
+    const fields: FormFieldSpec[] = [
+      {
+        id: "destino",
+        type: "select",
+        label: "Destino do encaminhamento",
+        required: true,
+        options: ["Promotoria Civel", "Promotoria Criminal", "GAECO", "Arquivamento"]
+      },
+      {
+        id: "prioridade",
+        type: "select",
+        label: "Prioridade",
+        required: true,
+        options: ["Baixa", "Media", "Alta"]
+      },
+      {
+        id: "observacaoEncaminhamento",
+        type: "textarea",
+        label: "Observacao do encaminhamento",
+        placeholder: "Detalhe a justificativa do destino e da prioridade"
+      },
+      {
+        id: "confirmarEncaminhamento",
+        type: "boolean",
+        label: "Confirmo o encaminhamento",
+        required: true
+      }
+    ];
+    return {
+      ...base("Encaminhamento", "Defina o destino e conclua o fluxo"),
+      fields,
+      layout: [
+        {
+          section: "Destino e prioridade",
+          fields: ["destino", "prioridade", "observacaoEncaminhamento", "confirmarEncaminhamento"]
+        }
+      ],
       ...withValues(fields, values, errors)
     };
   }

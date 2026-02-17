@@ -1,4 +1,4 @@
-export type TaskId = "classificacao" | "fatos" | "envolvidos" | "revisao" | "done";
+export type TaskId = "classificacao" | "fatos" | "envolvidos" | "revisao" | "encaminhamento" | "done";
 
 export type FieldType = "text" | "textarea" | "select" | "boolean";
 

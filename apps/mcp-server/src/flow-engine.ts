@@ -3,7 +3,7 @@ import { z } from "zod";
 import { formForTask } from "./form-specs.js";
 import type { CaseModel, SubmitAction, SubmitTaskResponse } from "./types.js";
 
-const TASKS: TaskId[] = ["classificacao", "fatos", "envolvidos", "revisao", "done"];
+const TASKS: TaskId[] = ["classificacao", "fatos", "envolvidos", "revisao", "encaminhamento", "done"];
 
 function emptyCase(caseId: string): CaseModel {
   return {
@@ -14,7 +14,8 @@ function emptyCase(caseId: string): CaseModel {
       classificacao: {},
       fatos: {},
       envolvidos: {},
-      revisao: {}
+      revisao: {},
+      encaminhamento: {}
     }
   };
 }
@@ -33,12 +34,13 @@ function toSnapshot(model: CaseModel): CaseSnapshot {
       classificacao: model.data.classificacao,
       fatos: model.data.fatos,
       envolvidos: model.data.envolvidos,
-      revisao: model.data.revisao
+      revisao: model.data.revisao,
+      encaminhamento: model.data.encaminhamento
     }
   };
 }
 
-const schemas: Record<Exclude<TaskId, "done">, z.ZodObject<Record<string, z.ZodTypeAny>>> = {
+const schemasComplete: Record<Exclude<TaskId, "done">, z.ZodObject<Record<string, z.ZodTypeAny>>> = {
   classificacao: z.object({
     assunto: z.enum(["Saúde", "Patrimônio Público", "Meio Ambiente"], { message: "Assunto inválido" }),
     sigilo: z.boolean().optional().default(false),
@@ -59,6 +61,44 @@ const schemas: Record<Exclude<TaskId, "done">, z.ZodObject<Record<string, z.ZodT
     confirmacao: z.literal(true, {
       errorMap: () => ({ message: "Voce precisa confirmar a revisao para finalizar" })
     })
+  }),
+  encaminhamento: z.object({
+    destino: z.enum(["Promotoria Civel", "Promotoria Criminal", "GAECO", "Arquivamento"], {
+      message: "Destino inválido"
+    }),
+    prioridade: z.enum(["Baixa", "Media", "Alta"], { message: "Prioridade inválida" }),
+    observacaoEncaminhamento: z.string().optional(),
+    confirmarEncaminhamento: z.literal(true, {
+      errorMap: () => ({ message: "Confirme o encaminhamento para concluir" })
+    })
+  })
+};
+
+const schemasDraft: Record<Exclude<TaskId, "done">, z.ZodObject<Record<string, z.ZodTypeAny>>> = {
+  classificacao: z.object({
+    assunto: z.enum(["Saúde", "Patrimônio Público", "Meio Ambiente"], { message: "Assunto inválido" }).optional(),
+    sigilo: z.boolean().optional(),
+    justificativaSigilo: z.string().optional()
+  }),
+  fatos: z.object({
+    resumoFatos: z.string().optional(),
+    dataFato: z.string().optional(),
+    localFato: z.string().optional()
+  }),
+  envolvidos: z.object({
+    noticianteAnonimo: z.boolean().optional(),
+    noticianteNome: z.string().optional(),
+    representadoNome: z.string().optional(),
+    observacoes: z.string().optional()
+  }),
+  revisao: z.object({
+    confirmacao: z.boolean().optional()
+  }),
+  encaminhamento: z.object({
+    destino: z.enum(["Promotoria Civel", "Promotoria Criminal", "GAECO", "Arquivamento"], { message: "Destino inválido" }).optional(),
+    prioridade: z.enum(["Baixa", "Media", "Alta"], { message: "Prioridade inválida" }).optional(),
+    observacaoEncaminhamento: z.string().optional(),
+    confirmarEncaminhamento: z.boolean().optional()
   })
 };
 
@@ -67,9 +107,13 @@ function normalizePayload(payload: Record<string, unknown> | undefined): Record<
   return payload;
 }
 
-function evaluateConditionalRules(taskId: Exclude<TaskId, "done">, payload: Record<string, unknown>): Record<string, string> {
+function evaluateConditionalRules(
+  taskId: Exclude<TaskId, "done">,
+  payload: Record<string, unknown>,
+  action: SubmitAction
+): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (taskId === "classificacao" && payload.sigilo === true) {
+  if (taskId === "classificacao" && action === "complete" && payload.sigilo === true) {
     if (typeof payload.justificativaSigilo !== "string" || payload.justificativaSigilo.trim().length === 0) {
       errors.justificativaSigilo = "Justificativa de sigilo é obrigatória quando há sigilo";
     }
@@ -80,9 +124,14 @@ function evaluateConditionalRules(taskId: Exclude<TaskId, "done">, payload: Reco
   return errors;
 }
 
-function validateTaskPayload(taskId: Exclude<TaskId, "done">, payload: Record<string, unknown>): { ok: true; values: Record<string, unknown> } | { ok: false; errors: Record<string, string> } {
-  const conditionalErrors = evaluateConditionalRules(taskId, payload);
-  const parsed = schemas[taskId].safeParse(payload);
+function validateTaskPayload(
+  taskId: Exclude<TaskId, "done">,
+  payload: Record<string, unknown>,
+  action: SubmitAction
+): { ok: true; values: Record<string, unknown> } | { ok: false; errors: Record<string, string> } {
+  const conditionalErrors = evaluateConditionalRules(taskId, payload, action);
+  const schema = action === "complete" ? schemasComplete[taskId] : schemasDraft[taskId];
+  const parsed = schema.safeParse(payload);
   const errors: Record<string, string> = { ...conditionalErrors };
 
   if (!parsed.success) {
@@ -144,7 +193,7 @@ export class FlowEngine {
     }
 
     const payload = normalizePayload(params.payload);
-    const validated = validateTaskPayload(taskId, payload);
+    const validated = validateTaskPayload(taskId, payload, action);
 
     if (!validated.ok) {
       return {

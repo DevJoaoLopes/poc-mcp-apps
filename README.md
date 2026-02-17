@@ -12,8 +12,9 @@ Monorepo `pnpm` com:
 No servidor:
 - `McpServer`
 - `StreamableHTTPServerTransport`
-- `createMcpExpressApp`
 - `registerAppTool` + `registerAppResource`
+- Resource UI inline (`ui://nf/forms.html`) para máxima compatibilidade no host do ChatGPT
+- Gateway HTTP no próprio servidor para proxy de `/widget` e `/_next/*` para a UI local (`:3000`) no modo devhost/local
 
 No widget:
 - `App` + `PostMessageTransport`
@@ -21,7 +22,7 @@ No widget:
 - `callServerTool` para submit de formulário
 
 ## O que esta PoC valida
-- Tool -> UI linking com `_meta.ui.resourceUri = "ui://nf/forms"`
+- Tool -> UI linking com `_meta.ui.resourceUri = "ui://nf/forms.html"`
 - Widget UI orientado por `FormSpec` JSON (sem telas hardcoded por etapa)
 - Bridge JSON-RPC no devhost (`ui/initialize`, `ui/notifications/tool-input`, `ui/notifications/tool-result`, `tools/call`)
 - Motor de fluxo simples no backend com validação e armazenamento em memória
@@ -30,6 +31,7 @@ No widget:
 - `nf_start_case`
 - `nf_get_task_form`
 - `nf_submit_task_form`
+- `nf_get_case_status`
 
 ## Endpoints
 - MCP (SDK): `POST/GET/DELETE http://localhost:4000/mcp`
@@ -52,12 +54,25 @@ Portas:
 - UI Next: `3000`
 - MCP server: `4000`
 
+## Testar no host do ChatGPT
+1. Suba a UI e o MCP server:
+   - `pnpm --filter @nf-poc/ui dev`
+   - `UI_WIDGET_URL=/widget UI_LOCAL_URL=http://127.0.0.1:3000 pnpm --filter @nf-poc/mcp-server dev`
+2. Exponha publicamente (HTTPS) somente a porta `4000`:
+   - `ngrok http 4000`
+3. No ChatGPT (Developer Mode), crie um connector apontando para:
+   - `https://SEU-NGROK/mcp`
+
+Observação:
+- O resource principal `ui://nf/forms.html` é entregue inline pelo MCP server (sem depender do Next para renderizar no ChatGPT).
+- A UI Next (`/widget`) continua disponível para testes locais em `/devhost`.
+
 ## Como testar (fim a fim)
 1. Abra `http://localhost:3000/devhost`
 2. Clique em `Iniciar caso`
 3. Preencha `classificacao` e clique `Concluir etapa`
-4. Continue em `fatos`, `envolvidos`, `revisao`
-5. Em `revisao`, marque confirmação e conclua
+4. Continue em `fatos`, `envolvidos`, `revisao`, `encaminhamento`
+5. Em `encaminhamento`, confirme e conclua
 6. Verifique status final `done` no widget
 
 ## Detalhes do fluxo
@@ -67,7 +82,7 @@ Portas:
   - valida payload (required + tipo + options + regras condicionais)
   - salva em memória
   - `action=draft`: permanece na etapa
-  - `action=complete`: avança etapa (`classificacao -> fatos -> envolvidos -> revisao -> done`)
+  - `action=complete`: avança etapa (`classificacao -> fatos -> envolvidos -> revisao -> encaminhamento -> done`)
 
 ## Regras de formulário suportadas
 - `visibleIf`
